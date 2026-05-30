@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a12">
+<meta name="description" content="Free online Instagram Reels downloader. Paste a reel link and download HD videos fast - no login, no watermark, works on mobile and desktop.">
+<title>ReelGrab — Instagram Reels Downloader (HD, Free)</title>
+
+<!-- Favicon (inline SVG, no external file needed) -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='%23feda75'/><stop offset='0.5' stop-color='%23d62976'/><stop offset='1' stop-color='%234f5bd5'/></linearGradient></defs><rect rx='24' width='100' height='100' fill='url(%23g)'/><path d='M40 32 L72 50 L40 68 Z' fill='white'/></svg>">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap');
+
+:root{
+  --bg:#0a0a12;
+  --bg-soft:#12121f;
+  --card:#16162a;
+  --card-2:#1d1d35;
+  --line:rgba(255,255,255,0.08);
+  --text:#ECECF5;
+  --muted:#9a9ab5;
+  --ig-1:#feda75;
+  --ig-2:#fa7e1e;
+  --ig-3:#d62976;
+  --ig-4:#962fbf;
+  --ig-5:#4f5bd5;
+  --grad:linear-gradient(135deg,#feda75 0%,#fa7e1e 22%,#d62976 55%,#962fbf 78%,#4f5bd5 100%);
+  --grad-soft:linear-gradient(135deg,rgba(214,41,118,0.18),rgba(79,91,213,0.18));
+  --ok:#22c55e;
+  --err:#f43f5e;
+  --radius:18px;
+  --shadow:0 18px 50px rgba(0,0,0,0.45);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.6;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---- ambient background glow ---- */
+body::before{
+  content:'';
+  position:fixed;
+  top:-200px;left:50%;
+  transform:translateX(-50%);
+  width:900px;height:900px;
+  background:radial-gradient(circle, rgba(214,41,118,0.18), transparent 60%);
+  filter:blur(40px);
+  pointer-events:none;
+  z-index:0;
+}
+body::after{
+  content:'';
+  position:fixed;
+  bottom:-300px;right:-200px;
+  width:700px;height:700px;
+  background:radial-gradient(circle, rgba(79,91,213,0.15), transparent 60%);
+  filter:blur(40px);
+  pointer-events:none;
+  z-index:0;
+}
+
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px;position:relative;z-index:1;}
+
+/* ===================== NAVBAR ===================== */
+header.nav{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  background:rgba(10,10,18,0.72);
+  border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  display:flex;align-items:center;justify-content:space-between;
+  height:66px;
+}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Poppins',sans-serif;font-weight:800;font-size:20px;letter-spacing:-0.5px;}
+.brand .mark{
+  width:36px;height:36px;border-radius:11px;
+  background:var(--grad);
+  display:grid;place-items:center;
+  box-shadow:0 6px 18px rgba(214,41,118,0.4);
+}
+.brand .mark svg{width:18px;height:18px;}
+.brand b{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-links{display:flex;align-items:center;gap:28px;}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;transition:color .2s;}
+.nav-links a:hover{color:var(--text);}
+.nav-cta{
+  background:var(--grad);color:#fff;border:none;
+  padding:9px 18px;border-radius:50px;font-weight:700;font-size:14px;
+  cursor:pointer;text-decoration:none;
+  box-shadow:0 8px 20px rgba(214,41,118,0.35);
+  transition:transform .2s, box-shadow .2s;
+}
+.nav-cta:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(214,41,118,0.5);}
+.menu-btn{display:none;background:none;border:none;color:var(--text);font-size:24px;cursor:pointer;}
+
+/* ===================== HERO ===================== */
+.hero{padding:64px 0 40px;text-align:center;}
+.badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--grad-soft);
+  border:1px solid var(--line);
+  padding:7px 16px;border-radius:50px;
+  font-size:13px;font-weight:600;color:#f3c6dd;
+  margin-bottom:22px;
+}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 1.6s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+.hero h1{
+  font-family:'Poppins',sans-serif;
+  font-size:clamp(34px,6vw,62px);
+  font-weight:800;line-height:1.08;letter-spacing:-1.5px;
+  margin-bottom:18px;
+}
+.hero h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p.sub{
+  color:var(--muted);font-size:clamp(15px,2.4vw,19px);
+  max-width:620px;margin:0 auto 36px;
+}
+
+/* ---- Downloader card ---- */
+.downloader{
+  background:linear-gradient(180deg,var(--card),var(--bg-soft));
+  border:1px solid var(--line);
+  border-radius:24px;
+  padding:26px;
+  max-width:760px;margin:0 auto;
+  box-shadow:var(--shadow);
+  position:relative;
+}
+.downloader::before{
+  content:'';position:absolute;inset:0;border-radius:24px;padding:1px;
+  background:var(--grad);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  opacity:.5;pointer-events:none;
+}
+.input-row{display:flex;gap:12px;}
+.input-shell{
+  flex:1;display:flex;align-items:center;gap:10px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:0 14px;
+  transition:border-color .2s, box-shadow .2s;
+}
+.input-shell:focus-within{border-color:var(--ig-3);box-shadow:0 0 0 4px rgba(214,41,118,0.15);}
+.input-shell .ic{color:var(--muted);font-size:18px;flex-shrink:0;}
+.input-shell input{
+  flex:1;background:none;border:none;outline:none;
+  color:var(--text);font-size:16px;font-family:inherit;
+  padding:16px 0;
+}
+.input-shell input::placeholder{color:#6b6b85;}
+.paste-btn{
+  background:var(--card-2);border:1px solid var(--line);
+  color:var(--text);border-radius:9px;padding:7px 12px;
+  font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;gap:6px;transition:background .2s,border-color .2s;
+}
+.paste-btn:hover{background:#26264a;border-color:var(--ig-5);}
+.dl-btn{
+  background:var(--grad);color:#fff;border:none;
+  padding:0 26px;border-radius:14px;
+  font-weight:700;font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  white-space:nowrap;
+  box-shadow:0 10px 26px rgba(214,41,118,0.4);
+  transition:transform .2s, box-shadow .2s, opacity .2s;
+}
+.dl-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 32px rgba(214,41,118,0.55);}
+.dl-btn:active:not(:disabled){transform:translateY(0);}
+.dl-btn:disabled{opacity:.6;cursor:not-allowed;}
+.spinner{
+  width:18px;height:18px;border:2.5px solid rgba(255,255,255,0.35);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .7s linear infinite;display:none;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.hint{margin-top:14px;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;}
+.hint .pill{background:var(--card-2);border:1px solid var(--line);padding:3px 10px;border-radius:50px;font-size:12px;}
+
+/* ---- message / status ---- */
+.msg{
+  margin-top:16px;border-radius:12px;padding:13px 16px;
+  font-size:14px;display:none;text-align:left;
+  align-items:flex-start;gap:10px;
+}
+.msg.show{display:flex;}
+.msg.error{background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.4);color:#ffb3c0;}
+.msg.info{background:rgba(79,91,213,0.12);border:1px solid rgba(79,91,213,0.4);color:#c3c9ff;}
+.msg .x{font-size:16px;}
+
+/* ---- result preview ---- */
+.result{
+  display:none;margin-top:22px;
+  background:var(--bg);border:1px solid var(--line);
+  border-radius:16px;overflow:hidden;text-align:left;
+  grid-template-columns:150px 1fr;gap:0;
+}
+.result.show{display:grid;}
+.result .thumb{
+  background:#000;display:grid;place-items:center;position:relative;min-height:170px;
+}
+.result .thumb img{width:100%;height:100%;object-fit:cover;}
+.result .thumb .play{
+  position:absolute;width:46px;height:46px;border-radius:50%;
+  background:rgba(0,0,0,0.55);display:grid;place-items:center;color:#fff;font-size:18px;
+  border:2px solid rgba(255,255,255,0.8);
+}
+.result .meta{padding:18px;display:flex;flex-direction:column;gap:10px;}
+.result .meta .author{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;}
+.result .meta .author .ava{width:40px;height:40px;border-radius:50%;background:var(--grad);object-fit:cover;flex-shrink:0;}
+.result .meta .author .name-line{display:flex;align-items:center;gap:5px;line-height:1.2;}
+.result .meta .author .verified{color:#3897f0;font-size:13px;}
+.result .meta .author .uname{color:var(--muted);font-size:12px;font-weight:500;}
+.result .meta .cap{color:var(--muted);font-size:13px;line-height:1.5;max-height:60px;overflow:hidden;}
+.result .meta .stats{display:flex;gap:14px;color:var(--muted);font-size:13px;flex-wrap:wrap;}
+.result .thumb .qbadge{position:absolute;top:8px;left:8px;background:rgba(0,0,0,0.7);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:50px;border:1px solid rgba(255,255,255,0.25);letter-spacing:.5px;}
+.result .meta .save{
+  margin-top:auto;background:var(--ok);color:#04210f;border:none;
+  padding:12px;border-radius:11px;font-weight:700;font-size:15px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+  transition:transform .15s, filter .2s;
+}
+.result .meta .save:hover{filter:brightness(1.08);transform:translateY(-1px);}
+
+/* ===================== SECTIONS ===================== */
+section{padding:70px 0;}
+.section-head{text-align:center;max-width:640px;margin:0 auto 46px;}
+.section-head .kicker{
+  text-transform:uppercase;letter-spacing:2px;font-size:13px;font-weight:700;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.section-head h2{
+  font-family:'Poppins',sans-serif;font-size:clamp(26px,4vw,40px);font-weight:800;
+  letter-spacing:-1px;margin:8px 0 12px;
+}
+.section-head p{color:var(--muted);font-size:16px;}
+
+/* ---- steps ---- */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.step{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:28px 24px;position:relative;transition:transform .25s, border-color .25s;
+}
+.step:hover{transform:translateY(-6px);border-color:rgba(214,41,118,0.4);}
+.step .num{
+  font-family:'Poppins',sans-serif;font-size:46px;font-weight:800;line-height:1;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  opacity:.85;margin-bottom:14px;
+}
+.step h3{font-size:18px;font-weight:700;margin-bottom:8px;}
+.step p{color:var(--muted);font-size:14px;}
+
+/* ---- features ---- */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.feature{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:26px;transition:transform .25s, background .25s;
+}
+.feature:hover{transform:translateY(-5px);background:var(--card-2);}
+.feature .fic{
+  width:50px;height:50px;border-radius:13px;display:grid;place-items:center;
+  font-size:24px;margin-bottom:16px;background:var(--grad-soft);border:1px solid var(--line);
+}
+.feature h3{font-size:17px;font-weight:700;margin-bottom:7px;}
+.feature p{color:var(--muted);font-size:14px;}
+
+/* ---- stats strip ---- */
+.stats-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:20px;
+  background:var(--grad-soft);border:1px solid var(--line);
+  border-radius:20px;padding:34px 26px;text-align:center;
+}
+.stat .big{font-family:'Poppins',sans-serif;font-size:clamp(26px,4vw,40px);font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.stat .lbl{color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.5px;}
+
+/* ---- FAQ ---- */
+.faq{max-width:760px;margin:0 auto;}
+.faq-item{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  margin-bottom:12px;overflow:hidden;transition:border-color .2s;
+}
+.faq-item.open{border-color:rgba(214,41,118,0.45);}
+.faq-q{
+  padding:18px 20px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  font-weight:700;font-size:15px;
+}
+.faq-q .arrow{color:var(--ig-3);transition:transform .25s;font-size:18px;flex-shrink:0;}
+.faq-item.open .arrow{transform:rotate(180deg);}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease;}
+.faq-a p{padding:0 20px 18px;color:var(--muted);font-size:14px;}
+
+/* ---- CTA band ---- */
+.cta-band{
+  background:var(--grad);border-radius:24px;padding:48px 30px;text-align:center;
+  box-shadow:0 20px 50px rgba(214,41,118,0.35);
+}
+.cta-band h2{font-family:'Poppins',sans-serif;font-size:clamp(24px,4vw,36px);font-weight:800;color:#fff;margin-bottom:10px;}
+.cta-band p{color:rgba(255,255,255,0.9);margin-bottom:24px;font-size:16px;}
+.cta-band button{
+  background:#fff;color:#d62976;border:none;padding:14px 32px;border-radius:50px;
+  font-weight:800;font-size:16px;cursor:pointer;transition:transform .2s;
+}
+.cta-band button:hover{transform:scale(1.04);}
+
+/* ---- footer ---- */
+footer{border-top:1px solid var(--line);padding:46px 0 30px;margin-top:30px;}
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:30px;margin-bottom:34px;}
+.foot-brand p{color:var(--muted);font-size:14px;margin-top:14px;max-width:280px;}
+.foot-col h4{font-size:14px;font-weight:700;margin-bottom:14px;}
+.foot-col a{display:block;color:var(--muted);text-decoration:none;font-size:14px;margin-bottom:9px;transition:color .2s;}
+.foot-col a:hover{color:var(--text);}
+.foot-bottom{
+  border-top:1px solid var(--line);padding-top:22px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  color:var(--muted);font-size:13px;
+}
+.disclaimer{font-size:12px;color:#6b6b85;line-height:1.6;margin-top:14px;max-width:760px;}
+
+/* ===================== RESPONSIVE ===================== */
+@media(max-width:860px){
+  .steps,.features{grid-template-columns:1fr 1fr;}
+  .stats-strip{grid-template-columns:1fr 1fr;}
+  .foot-grid{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:680px){
+  .nav-links{
+    position:fixed;top:66px;left:0;right:0;
+    flex-direction:column;align-items:stretch;gap:0;
+    background:var(--bg-soft);border-bottom:1px solid var(--line);
+    padding:10px 20px 18px;display:none;
+  }
+  .nav-links.open{display:flex;}
+  .nav-links a{padding:12px 0;border-bottom:1px solid var(--line);}
+  .nav-links .nav-cta{margin-top:12px;text-align:center;}
+  .menu-btn{display:block;}
+  .input-row{flex-direction:column;}
+  .dl-btn{padding:15px;}
+  .result.show{grid-template-columns:1fr;}
+  .result .thumb{min-height:220px;}
+}
+@media(max-width:480px){
+  .steps,.features,.stats-strip,.foot-grid{grid-template-columns:1fr;}
+  .hero{padding:40px 0 30px;}
+  .downloader{padding:18px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== NAVBAR ===================== -->
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a href="#top" class="brand">
+      <span class="mark">
+        <svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+      </span>
+      Reel<b>Grab</b>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+      <a href="#download" class="nav-cta">Download Reel</a>
+    </nav>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ===================== HERO / DOWNLOADER ===================== -->
+<section class="hero" id="download" style="padding-top:50px;">
+  <div class="wrap">
+    <span class="badge"><span class="dot"></span> Fast · Free · No login required</span>
+    <h1>Download Instagram <span class="grad">Reels</span> in HD,<br>straight to your device</h1>
+    <p class="sub">Paste any Instagram Reel link below and grab the video in full quality — no watermark, no app install, works on phone and desktop.</p>
+
+    <div class="downloader">
+      <div class="input-row">
+        <div class="input-shell">
+          <span class="ic">🔗</span>
+          <input id="urlInput" type="text" inputmode="url" placeholder="Paste Instagram Reel link here…  (https://instagram.com/reel/…)" autocomplete="off" spellcheck="false">
+          <button class="paste-btn" id="pasteBtn" type="button">📋 Paste</button>
+        </div>
+        <button class="dl-btn" id="downloadBtn" type="button">
+          <span class="spinner" id="spinner"></span>
+          <span id="dlBtnText">⬇ Download</span>
+        </button>
+      </div>
+
+      <div class="hint">
+        <span>Try:</span>
+        <span class="pill">Reels</span>
+        <span class="pill">Video posts</span>
+        <span class="pill">IGTV</span>
+        <span>·</span>
+        <span>100% free, unlimited downloads</span>
+      </div>
+
+      <!-- status message -->
+      <div class="msg" id="msg"><span class="x" id="msgIcon">⚠️</span><span id="msgText"></span></div>
+
+      <!-- result preview -->
+      <div class="result" id="result">
+        <div class="thumb">
+          <span class="qbadge" id="resQuality">HD</span>
+          <img id="resThumb" alt="Reel thumbnail" referrerpolicy="no-referrer">
+          <span class="play">▶</span>
+        </div>
+        <div class="meta">
+          <div class="author">
+            <img class="ava" id="resAva" alt="" referrerpolicy="no-referrer">
+            <div>
+              <div class="name-line"><span id="resAuthor">Author</span><span class="verified" id="resVerified" style="display:none;">✔</span></div>
+              <div class="uname" id="resUsername">@username</div>
+            </div>
+          </div>
+          <div class="cap" id="resCaption">Caption preview…</div>
+          <div class="stats">
+            <span id="resLikes">❤️ —</span>
+            <span id="resViews">▶ —</span>
+            <span id="resDuration">⏱ —</span>
+          </div>
+          <button class="save" id="saveBtn" type="button">⬇ Save Video (HD)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== STATS STRIP ===================== -->
+<section style="padding-top:10px;">
+  <div class="wrap">
+    <div class="stats-strip">
+      <div class="stat"><div class="big">12M+</div><div class="lbl">Reels Downloaded</div></div>
+      <div class="stat"><div class="big">4K</div><div class="lbl">Max Quality</div></div>
+      <div class="stat"><div class="big">0₹</div><div class="lbl">Always Free</div></div>
+      <div class="stat"><div class="big">3s</div><div class="lbl">Avg. Process Time</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HOW IT WORKS ===================== -->
+<section id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Simple Process</span>
+      <h2>Download a Reel in 3 easy steps</h2>
+      <p>No technical knowledge needed. It just works in your browser.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Copy the link</h3>
+        <p>Open Instagram, tap the “⋯” (share) icon on any Reel and choose <b>Copy Link</b>.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Paste it here</h3>
+        <p>Come back to ReelGrab and paste the link into the box above using the <b>Paste</b> button.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Hit Download</h3>
+        <p>Click <b>Download</b>, preview the Reel, then save the HD video to your phone or computer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FEATURES ===================== -->
+<section id="features" style="background:var(--bg-soft);">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Why ReelGrab</span>
+      <h2>Everything you need, nothing you don't</h2>
+      <p>Built to be fast, private, and dead-simple on every device.</p>
+    </div>
+    <div class="features">
+      <div class="feature"><div class="fic">⚡</div><h3>Lightning Fast</h3><p>Reels are processed in seconds with our optimised pipeline — no waiting around.</p></div>
+      <div class="feature"><div class="fic">🎬</div><h3>HD &amp; 4K Quality</h3><p>Always grab the highest resolution the original Reel was uploaded in.</p></div>
+      <div class="feature"><div class="fic">🚫</div><h3>No Watermark</h3><p>Clean videos with no logos or ugly watermarks stamped on top.</p></div>
+      <div class="feature"><div class="fic">🔒</div><h3>Private &amp; Safe</h3><p>We don't store your links or videos. No login, no account, no tracking.</p></div>
+      <div class="feature"><div class="fic">📱</div><h3>Works Everywhere</h3><p>Android, iPhone, Windows, Mac — anything with a browser is supported.</p></div>
+      <div class="feature"><div class="fic">♾️</div><h3>Unlimited &amp; Free</h3><p>Download as many Reels as you want. No limits, no hidden fees, ever.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FAQ ===================== -->
+<section id="faq">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Need Help?</span>
+      <h2>Frequently asked questions</h2>
+    </div>
+    <div class="faq">
+      <div class="faq-item">
+        <div class="faq-q">Is ReelGrab really free? <span class="arrow">⌄</span></div>
+        <div class="faq-a"><p>Yes — 100% free with unlimited downloads. There's no subscription, no account, and no limit on how many Reels you can save.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Do I need to install an app? <span class="arrow">⌄</span></div>
+        <div class="faq-a"><p>No. ReelGrab runs entirely in your web browser on any device. Just paste a link and download.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can I download private Reels? <span class="arrow">⌄</span></div>
+        <div class="faq-a"><p>No. Only public Reels can be downloaded. Private content is protected by Instagram and out of respect for creators' privacy we don't support it.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Where are downloaded Reels saved? <span class="arrow">⌄</span></div>
+        <div class="faq-a"><p>They go to your device's default Downloads folder (or your Gallery / Photos on mobile after saving).</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Is it legal to download Reels? <span class="arrow">⌄</span></div>
+        <div class="faq-a"><p>Downloading for personal, offline viewing is generally fine. Re-uploading someone else's content without permission may violate copyright and Instagram's terms — always credit the creator.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CTA BAND ===================== -->
+<section style="padding-top:20px;">
+  <div class="wrap">
+    <div class="cta-band">
+      <h2>Ready to grab your favourite Reel?</h2>
+      <p>Paste a link and download in seconds — it's free.</p>
+      <button onclick="document.getElementById('urlInput').scrollIntoView({behavior:'smooth'});document.getElementById('urlInput').focus();">⬆ Back to Downloader</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a href="#top" class="brand">
+          <span class="mark"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
+          Reel<b>Grab</b>
+        </a>
+        <p>The fastest free Instagram Reels downloader. Save HD videos to any device, no login needed.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <a href="#download">Reel Downloader</a>
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+      </div>
+      <div class="foot-col">
+        <h4>Support</h4>
+        <a href="#faq">FAQ</a>
+        <a href="#">Contact</a>
+        <a href="#">Report a bug</a>
+      </div>
+      <div class="foot-col">
+        <h4>Legal</h4>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Use</a>
+        <a href="#">DMCA</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year"></span> ReelGrab. All rights reserved.</span>
+      <span>Made with 💜 for creators</span>
+    </div>
+    <p class="disclaimer">
+      <b>Disclaimer:</b> ReelGrab is not affiliated with, endorsed by, or in any way officially connected with Instagram or Meta Platforms, Inc.
+      The name “Instagram” and related marks are trademarks of their respective owners. Please respect copyright and only download
+      content you have the right to use.
+    </p>
+  </div>
+</footer>
+
+<script>
+'use strict';
+/* =================================================================
+   ReelGrab — front-end logic (SAFE / PROXY version)
+
+   यह front-end ab seedhe Instagram API ko call नहीं karta.
+   Balki apne hi Node.js server (proxy) ko call karta hai:
+       GET  /api/reel?url=<reel-link>     -> reel ka data laata hai
+       GET  /api/download?v=<videoUrl>    -> video download karwata hai
+
+   API key SERVER ki .env file me chhupi rehti hai — browser me
+   kabhi expose नहीं hoti. Aapko yahan kuch बदलने की zaroorat नहीं.
+   ----------------------------------------------------------------- */
+const CONFIG = {
+  reelEndpoint:     "/api/reel?url=",      // proxy: reel data
+  downloadEndpoint: "/api/download"        // proxy: force video download
+};
+
+const APP = { lastVideoUrl: "", lastShortcode: "reel" };
+
+const $ = id => document.getElementById(id);
+const urlInput   = $('urlInput');
+const pasteBtn   = $('pasteBtn');
+const downloadBtn= $('downloadBtn');
+const spinner    = $('spinner');
+const dlBtnText  = $('dlBtnText');
+const msg        = $('msg');
+const msgText    = $('msgText');
+const msgIcon    = $('msgIcon');
+const result     = $('result');
+const saveBtn    = $('saveBtn');
+
+/* ---------- helpers ---------- */
+function showMsg(text, type){
+  msg.className = 'msg show ' + type;
+  msgIcon.textContent = type === 'error' ? '⚠️' : 'ℹ️';
+  msgText.innerHTML = text;
+}
+function hideMsg(){ msg.className = 'msg'; }
+function hideResult(){ result.className = 'result'; }
+
+function isValidInstagramUrl(url){
+  return /^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\/(reel|reels|p|tv)\/[\w-]+/i.test(url.trim());
+}
+
+function setLoading(on){
+  downloadBtn.disabled = on;
+  spinner.style.display = on ? 'block' : 'none';
+  dlBtnText.textContent = on ? 'Processing…' : '⬇ Download';
+}
+
+/* big numbers -> 957K / 2.4M */
+function formatCount(n){
+  if(n === null || n === undefined || isNaN(n)) return '—';
+  n = Number(n);
+  if(n >= 1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'') + 'B';
+  if(n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'') + 'M';
+  if(n >= 1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'') + 'K';
+  return String(n);
+}
+/* seconds -> 0:42 */
+function formatDuration(sec){
+  if(!sec && sec !== 0) return '—';
+  sec = Math.round(Number(sec));
+  const m = Math.floor(sec/60), s = sec%60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+
+/* ---------- paste from clipboard ---------- */
+pasteBtn.addEventListener('click', async () => {
+  try{
+    const text = await navigator.clipboard.readText();
+    if(text){
+      urlInput.value = text.trim();
+      urlInput.focus();
+      hideMsg();
+    }else{
+      showMsg('Clipboard is empty — copy a Reel link from Instagram first.', 'info');
+    }
+  }catch(e){
+    showMsg('Couldn\'t read the clipboard. Please paste the link manually (long-press → Paste).', 'info');
+    urlInput.focus();
+  }
+});
+
+/* ---------- parse the API JSON (matches the format you shared) ---------- */
+function parseReel(json){
+  const d = (json && json.data) ? json.data : json;
+  if(!d) return null;
+  const medias = Array.isArray(d.medias) ? d.medias : [];
+  // pick the video media (fallback: first media that has a url)
+  const video = medias.find(m => m.type === 'video' && m.url) ||
+                medias.find(m => m.url) || {};
+  const owner = d.owner || {};
+  return {
+    videoUrl : video.url || d.video_url || '',
+    quality  : video.quality || video.resolution || 'HD',
+    thumbnail: d.thumbnail || '',
+    avatar   : owner.profile_pic_url || '',
+    title    : d.title || '',
+    author   : d.author || owner.full_name || 'Unknown',
+    username : owner.username ? '@' + owner.username : '',
+    verified : !!owner.is_verified,
+    likes    : d.like_count,
+    views    : d.view_count,
+    duration : d.duration,
+    shortcode: d.shortcode || 'reel'
+  };
+}
+
+/* ---------- main download handler ---------- */
+async function handleDownload(){
+  const url = urlInput.value.trim();
+  hideMsg();
+  hideResult();
+
+  if(!url){
+    showMsg('Please paste an Instagram Reel link first.', 'error');
+    urlInput.focus();
+    return;
+  }
+  if(!isValidInstagramUrl(url)){
+    showMsg('That doesn\'t look like a valid Instagram Reel link. It should look like <b>https://www.instagram.com/reel/XXXX/</b>', 'error');
+    return;
+  }
+
+  // No proxy server running? -> DEMO mode
+  // (jab file ko seedhe browser me khola jaaye, server ke bina)
+  if(location.protocol === 'file:'){
+    runDemo();
+    return;
+  }
+
+  setLoading(true);
+  try{
+    const res = await fetch(CONFIG.reelEndpoint + encodeURIComponent(url));
+    const json = await res.json().catch(() => ({ success:false, message:'Bad server response' }));
+
+    if(!res.ok || json.success === false){
+      throw new Error(json.message || ('Server responded ' + res.status));
+    }
+
+    const reel = parseReel(json);
+    if(!reel || !reel.videoUrl) throw new Error('No downloadable video found in the response');
+
+    renderResult(reel);
+    showMsg('Reel found! Tap <b>Save Video</b> below to download.', 'info');
+  }catch(err){
+    let extra = '';
+    if(/Failed to fetch|NetworkError/i.test(err.message)){
+      extra = ' (Is the server running? Start it with <b>npm start</b> and open http://localhost:3000)';
+    }
+    showMsg('Could not fetch this Reel: ' + err.message + '.' + extra, 'error');
+  }finally{
+    setLoading(false);
+  }
+}
+
+/* ---------- DEMO (no endpoint configured) ---------- */
+function runDemo(){
+  setLoading(true);
+  setTimeout(() => {
+    setLoading(false);
+    showMsg('You opened this file directly. To enable real downloads, run the <b>Node.js proxy server</b> (npm start) and open <b>http://localhost:3000</b>.', 'info');
+    renderResult({
+      videoUrl:'#',
+      quality:'640x1136',
+      thumbnail:'data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23d62976'/><stop offset='1' stop-color='%234f5bd5'/></linearGradient></defs><rect width='300' height='400' fill='url(%23g)'/><text x='50%' y='50%' fill='white' font-size='20' font-family='sans-serif' text-anchor='middle'>DEMO PREVIEW</text></svg>"),
+      avatar:'', title:'Demo caption — connect your API to load real data.',
+      author:'Oskar Dusik', username:'@oskidives', verified:false,
+      likes:957029, views:32590, duration:42.9, shortcode:'demo'
+    });
+  }, 1000);
+}
+
+/* ---------- render the preview card ---------- */
+function renderResult(r){
+  APP.lastVideoUrl = r.videoUrl;
+  APP.lastShortcode = r.shortcode || 'reel';
+
+  if(r.thumbnail){ $('resThumb').src = r.thumbnail; }
+  if(r.avatar){ $('resAva').src = r.avatar; $('resAva').style.display=''; }
+  else { $('resAva').removeAttribute('src'); }
+
+  $('resQuality').textContent = r.quality || 'HD';
+  $('resAuthor').textContent  = r.author || 'Unknown';
+  $('resVerified').style.display = r.verified ? '' : 'none';
+  $('resUsername').textContent = r.username || '';
+  $('resCaption').textContent  = r.title || '';
+  $('resLikes').textContent    = '❤️ ' + formatCount(r.likes);
+  $('resViews').textContent    = '▶ ' + formatCount(r.views);
+  $('resDuration').textContent = '⏱ ' + formatDuration(r.duration);
+
+  result.className = 'result show';
+}
+
+/* ---------- save / download the actual video (via our proxy) ---------- */
+async function saveVideo(){
+  const url = APP.lastVideoUrl;
+  if(!url || url === '#'){
+    showMsg('No video URL available yet. Fetch a reel first.', 'error');
+    return;
+  }
+  // Route through our own server: it streams the file with a
+  // "Content-Disposition: attachment" header, so the browser downloads
+  // it directly and there are NO CORS problems with Instagram's CDN.
+  const proxied = CONFIG.downloadEndpoint +
+    '?v=' + encodeURIComponent(url) +
+    '&name=' + encodeURIComponent(APP.lastShortcode || 'reel');
+
+  const a = document.createElement('a');
+  a.href = proxied;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showMsg('Download started! Check your <b>Downloads</b> folder. If it opens in a tab instead, long-press / right-click → <b>Save video as…</b>', 'info');
+}
+saveBtn.addEventListener('click', saveVideo);
+
+downloadBtn.addEventListener('click', handleDownload);
+urlInput.addEventListener('keydown', e => { if(e.key === 'Enter') handleDownload(); });
+
+/* ---------- FAQ accordion ---------- */
+document.querySelectorAll('.faq-item').forEach(item => {
+  const q = item.querySelector('.faq-q');
+  const a = item.querySelector('.faq-a');
+  q.addEventListener('click', () => {
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(i => {
+      i.classList.remove('open');
+      i.querySelector('.faq-a').style.maxHeight = null;
+    });
+    if(!isOpen){
+      item.classList.add('open');
+      a.style.maxHeight = a.scrollHeight + 'px';
+    }
+  });
+});
+
+/* ---------- mobile menu ---------- */
+$('menuBtn').addEventListener('click', () => $('navLinks').classList.toggle('open'));
+document.querySelectorAll('#navLinks a').forEach(a =>
+  a.addEventListener('click', () => $('navLinks').classList.remove('open'))
+);
+
+/* ---------- year ---------- */
+$('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

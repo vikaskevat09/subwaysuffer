@@ -1,0 +1,14 @@
+{
+  "name": "reelgrab-server",
+  "version": "1.0.0",
+  "description": "Safe proxy server for the ReelGrab Instagram Reels downloader. Zero dependencies - just run: node server.js",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
