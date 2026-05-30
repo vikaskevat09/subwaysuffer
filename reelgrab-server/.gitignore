@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+
+# secret env file — NEVER commit this
+.env
+
+# logs
+*.log
+npm-debug.log*
+
+# OS junk
+.DS_Store
+Thumbs.db
