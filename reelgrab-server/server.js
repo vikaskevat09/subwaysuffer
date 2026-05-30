@@ -1,82 +1,101 @@
 /* =========================================================================
-   ReelGrab — Safe Proxy Server
+   ReelGrab — Safe Proxy Server  (ZERO dependencies)
    -------------------------------------------------------------------------
-   Yeh server 3 kaam karta hai:
-     1. Front-end (public/index.html) ko serve karta hai.
-     2. /api/reel   -> aapki real Instagram API ko call karta hai aur
-                       API KEY ko .env me chhupa kar rakhta hai (browser me
-                       kabhi expose nahi hoti).
-     3. /api/download -> video ko server ke through stream karke download
-                       karwata hai, taaki Instagram CDN ki CORS problem na ho.
+   Yeh server SIRF Node.js ke built-in modules use karta hai.
+   Koi "npm install" ki zaroorat NAHI hai. Bas:
 
-   Saari secret settings .env file me hain (.env.example dekhein).
+        node server.js
+
+   Kaam:
+     1. public/index.html (front-end) serve karta hai
+     2. /api/reel       -> aapki API ko key ke saath call karta hai (.env se)
+     3. /api/download   -> video ko stream karke download karwata hai (no CORS)
+
+   Node 18+ chahiye (built-in fetch ke liye). Check:  node -v
    ========================================================================= */
 
 'use strict';
 
+const http = require('http');
+const fs = require('fs');
 const path = require('path');
-const express = require('express');
-require('dotenv').config();
-
 const { Readable } = require('stream');
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+/* ---------- chhota .env loader (bina dotenv ke) ---------- */
+function loadEnv() {
+  const file = path.join(__dirname, '.env');
+  if (!fs.existsSync(file)) return;
+  for (const raw of fs.readFileSync(file, 'utf8').split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const i = line.indexOf('=');
+    if (i === -1) continue;
+    const key = line.slice(0, i).trim();
+    let val = line.slice(i + 1).trim().replace(/^["']|["']$/g, '');
+    if (!(key in process.env)) process.env[key] = val;
+  }
+}
+loadEnv();
 
-/* ---------- Config (server-side only, never sent to browser) ---------- */
-const API_ENDPOINT   = process.env.API_ENDPOINT || '';      // e.g. https://host.p.rapidapi.com/get?url=
-const API_KEY        = process.env.API_KEY || '';           // your secret key
+const PORT           = process.env.PORT || 3000;
+const API_ENDPOINT   = process.env.API_ENDPOINT || '';
+const API_KEY        = process.env.API_KEY || '';
 const API_KEY_HEADER = process.env.API_KEY_HEADER || 'x-rapidapi-key';
-const API_HOST       = process.env.API_HOST || '';          // RapidAPI host (optional)
+const API_HOST       = process.env.API_HOST || '';
 const API_METHOD     = (process.env.API_METHOD || 'GET').toUpperCase();
 
-/* Instagram URL validation */
 const IG_RE = /^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\/(reel|reels|p|tv)\/[\w-]+/i;
 
-/* Make sure this Node version has fetch (Node 18+) */
 if (typeof fetch !== 'function') {
-  console.error('\n❌ Your Node.js is too old. Please use Node 18 or newer (run: node -v)\n');
+  console.error('\n  ❌ Aapka Node.js purana hai. Node 18 ya naya use karein (node -v).\n');
   process.exit(1);
 }
 
-/* ---------- Serve the front-end ---------- */
-app.use(express.static(path.join(__dirname, 'public')));
+/* ---------- static file helper ---------- */
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript', '.css': 'text/css',
+  '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
+  '.json': 'application/json'
+};
 
-/* =========================================================================
-   1) REEL INFO PROXY
-   GET /api/reel?url=https://www.instagram.com/reel/XXXX/
-   ========================================================================= */
-app.get('/api/reel', async (req, res) => {
-  const url = (req.query.url || '').toString().trim();
+function sendJson(res, status, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(body);
+}
 
-  if (!url) {
-    return res.status(400).json({ success: false, message: 'Missing ?url parameter' });
-  }
-  if (!IG_RE.test(url)) {
-    return res.status(400).json({ success: false, message: 'Invalid Instagram URL' });
-  }
-  if (!API_ENDPOINT || !API_KEY) {
-    return res.status(500).json({
-      success: false,
-      message: 'Server not configured. Set API_ENDPOINT and API_KEY in the .env file.'
-    });
-  }
+function serveStatic(req, res, pathname) {
+  let rel = pathname === '/' ? '/index.html' : pathname;
+  const filePath = path.join(__dirname, 'public', path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('404 Not Found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+/* ---------- 1) REEL INFO PROXY ---------- */
+async function handleReel(res, url) {
+  if (!url) return sendJson(res, 400, { success: false, message: 'Missing ?url parameter' });
+  if (!IG_RE.test(url)) return sendJson(res, 400, { success: false, message: 'Invalid Instagram URL' });
+  if (!API_ENDPOINT || !API_KEY)
+    return sendJson(res, 500, { success: false, message: 'Server not configured. Set API_ENDPOINT and API_KEY in .env' });
 
   try {
     const headers = { [API_KEY_HEADER]: API_KEY, 'Accept': 'application/json' };
     if (API_HOST) headers['x-rapidapi-host'] = API_HOST;
 
     let apiRes;
-
     if (API_METHOD === 'POST') {
       headers['Content-Type'] = 'application/json';
-      apiRes = await fetch(API_ENDPOINT, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ url })
-      });
+      apiRes = await fetch(API_ENDPOINT, { method: 'POST', headers, body: JSON.stringify({ url }) });
     } else {
-      // GET: support either a "{url}" placeholder or simple append
       const fullUrl = API_ENDPOINT.includes('{url}')
         ? API_ENDPOINT.replace('{url}', encodeURIComponent(url))
         : API_ENDPOINT + encodeURIComponent(url);
@@ -84,72 +103,64 @@ app.get('/api/reel', async (req, res) => {
     }
 
     const bodyText = await apiRes.text();
-
-    // Pass the upstream response straight through to the browser.
-    res.status(apiRes.status);
-    res.type('application/json').send(bodyText);
+    res.writeHead(apiRes.status, { 'Content-Type': 'application/json' });
+    res.end(bodyText);
   } catch (err) {
-    console.error('[/api/reel] error:', err.message);
-    res.status(502).json({ success: false, message: 'Upstream API error: ' + err.message });
+    console.error('[/api/reel]', err.message);
+    sendJson(res, 502, { success: false, message: 'Upstream API error: ' + err.message });
   }
-});
+}
 
-/* =========================================================================
-   2) VIDEO DOWNLOAD PROXY
-   GET /api/download?v=<videoUrl>&name=<shortcode>
-   -> streams the mp4 back with an "attachment" header (forces a download)
-   ========================================================================= */
-app.get('/api/download', async (req, res) => {
-  const videoUrl = (req.query.v || '').toString();
-  const name = (req.query.name || 'reel').toString().replace(/[^\w-]/g, '');
+/* ---------- 2) VIDEO DOWNLOAD PROXY ---------- */
+async function handleDownload(res, videoUrl, name) {
+  if (!videoUrl) { res.writeHead(400); return res.end('Missing ?v parameter'); }
 
-  if (!videoUrl) {
-    return res.status(400).send('Missing ?v parameter');
-  }
-  // Only allow Facebook/Instagram CDN hosts (basic safety against open proxying)
   let host = '';
-  try { host = new URL(videoUrl).hostname; } catch (e) {
-    return res.status(400).send('Invalid video URL');
-  }
+  try { host = new URL(videoUrl).hostname; } catch (e) { res.writeHead(400); return res.end('Invalid video URL'); }
   if (!/(fbcdn\.net|cdninstagram\.com|instagram\.com)$/i.test(host)) {
-    return res.status(400).send('Only Instagram/Facebook CDN URLs are allowed');
+    res.writeHead(400); return res.end('Only Instagram/Facebook CDN URLs are allowed');
   }
 
+  const safeName = (name || 'reel').replace(/[^\w-]/g, '');
   try {
     const upstream = await fetch(videoUrl);
-    if (!upstream.ok || !upstream.body) {
-      return res.status(502).send('Upstream returned ' + upstream.status);
-    }
+    if (!upstream.ok || !upstream.body) { res.writeHead(502); return res.end('Upstream returned ' + upstream.status); }
 
-    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'video/mp4');
+    const headers = {
+      'Content-Type': upstream.headers.get('content-type') || 'video/mp4',
+      'Content-Disposition': `attachment; filename="reelgrab_${safeName}.mp4"`
+    };
     const len = upstream.headers.get('content-length');
-    if (len) res.setHeader('Content-Length', len);
-    res.setHeader('Content-Disposition', `attachment; filename="reelgrab_${name}.mp4"`);
+    if (len) headers['Content-Length'] = len;
 
-    // Stream the web ReadableStream -> Node response
+    res.writeHead(200, headers);
     Readable.fromWeb(upstream.body).pipe(res);
   } catch (err) {
-    console.error('[/api/download] error:', err.message);
-    res.status(502).send('Download proxy error: ' + err.message);
+    console.error('[/api/download]', err.message);
+    res.writeHead(502); res.end('Download proxy error: ' + err.message);
   }
+}
+
+/* ---------- router ---------- */
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://localhost');
+  const pathname = u.pathname;
+
+  if (pathname === '/api/reel') {
+    return handleReel(res, (u.searchParams.get('url') || '').trim());
+  }
+  if (pathname === '/api/download') {
+    return handleDownload(res, u.searchParams.get('v') || '', u.searchParams.get('name') || 'reel');
+  }
+  if (pathname === '/api/health') {
+    return sendJson(res, 200, { ok: true, configured: Boolean(API_ENDPOINT && API_KEY), method: API_METHOD });
+  }
+  // everything else -> static files
+  serveStatic(req, res, pathname);
 });
 
-/* ---------- Health check ---------- */
-app.get('/api/health', (req, res) => {
-  res.json({
-    ok: true,
-    configured: Boolean(API_ENDPOINT && API_KEY),
-    method: API_METHOD
-  });
-});
-
-/* ---------- Start ---------- */
-app.listen(PORT, () => {
-  console.log('\n  ✅ ReelGrab server running');
+server.listen(PORT, () => {
+  console.log('\n  ✅ ReelGrab server running  (no dependencies needed)');
   console.log('  🌐 Open:  http://localhost:' + PORT);
-  if (!API_ENDPOINT || !API_KEY) {
-    console.log('  ⚠️  API not configured yet — set API_ENDPOINT & API_KEY in .env\n');
-  } else {
-    console.log('  🔑 API configured (' + API_METHOD + ')\n');
-  }
+  console.log(API_ENDPOINT && API_KEY ? '  🔑 API configured (' + API_METHOD + ')\n' : '  ⚠️  Set API_ENDPOINT & API_KEY in .env\n');
 });

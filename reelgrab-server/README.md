@@ -1,69 +1,63 @@
-# ReelGrab — Safe Proxy Server
+# ReelGrab — Safe Proxy Server (No dependencies)
 
-Instagram Reels downloader jisme aapki **API key server par chhupi** rehti hai
-(browser me kabhi expose nahi hoti), aur video download bhi server ke through
-hota hai taaki **CORS** ki problem na aaye.
+Instagram Reels downloader jisme aapki **RapidAPI key server par chhupi**
+rehti hai (browser me kabhi expose nahi hoti), aur video download bhi server
+ke through hota hai taaki **CORS** ki problem na aaye.
+
+> ✅ **Koi `npm install` nahi chahiye.** Server sirf Node.js ke built-in
+> modules use karta hai. Bas `node server.js` chalao.
 
 ```
 reelgrab-server/
-├── server.js          # Node.js proxy (API key yahan use hoti hai, .env se)
-├── package.json       # dependencies (express, dotenv)
-├── .env.example       # config template -> ise copy karke .env banayein
-├── .gitignore         # .env aur node_modules ko git se bahar rakhta hai
+├── server.js          # Node.js proxy (zero dependencies)
+├── package.json
+├── .env.example       # ise copy karke .env banao + RapidAPI details daalo
+├── .gitignore         # .env ko git se bahar rakhta hai
 └── public/
     └── index.html     # front-end (downloader UI)
 ```
 
-## Setup — 5 steps
+## Setup — 4 steps
 
-### 1. Node.js install karein (agar nahi hai)
-Node **18 ya usse naya** chahiye. Check:
+### 1. Node.js check karo (18 ya naya hona chahiye)
 ```bash
 node -v
 ```
 
-### 2. Dependencies install karein
-`reelgrab-server` folder ke andar:
-```bash
-npm install
-```
-
-### 3. Apni API key daalein
-`.env.example` ko copy karke `.env` banayein:
+### 2. .env file banao
 ```bash
 cp .env.example .env
 ```
-Phir `.env` me apni details bharein (jo photo me thi). Example (RapidAPI):
+Phir `.env` me apni RapidAPI details bharo:
 ```
-API_ENDPOINT=https://your-host.p.rapidapi.com/get?url=
-API_KEY=YAHAN_APNI_SECRET_KEY
+PORT=3000
+API_ENDPOINT=https://<API-HOST>/<path>?url=
+API_KEY=<aapki-X-RapidAPI-Key>
 API_KEY_HEADER=x-rapidapi-key
-API_HOST=your-host.p.rapidapi.com
+API_HOST=<API-HOST>            # e.g. instagram-xyz.p.rapidapi.com
 API_METHOD=GET
 ```
+> `API_ENDPOINT` aur `API_HOST` aapko RapidAPI ke us API ke **"Endpoints"**
+> ya **"Code Snippets"** tab se milenge (wahi URL aur `x-rapidapi-host`).
 
-> Agar aapki API RapidAPI nahi hai aur sirf ek simple key leti hai, to
-> `API_KEY_HEADER=x-api-key` kar dein aur `API_HOST` khaali chhod dein.
-
-### 4. Server start karein
+### 3. Server start karo
 ```bash
-npm start
+node server.js
 ```
-Console me dikhega: `✅ ReelGrab server running` aur URL.
+Console: `✅ ReelGrab server running`
 
-### 5. Browser me kholein
+### 4. Browser me kholo
 ```
 http://localhost:3000
 ```
-Reel link paste karein → **Download** → **Save Video**. Bas! 🎉
+Reel link paste → **Download** → **Save Video**. Bas! 🎉
 
-## Kaise kaam karta hai
-- Browser `/api/reel?url=...` call karta hai → server aapki real API ko
-  key ke saath call karta hai → JSON wapas browser ko deta hai.
-- Download ke liye browser `/api/download?v=...` call karta hai → server
-  video ko stream karke `attachment` header ke saath bhejta hai → direct download.
+## Security
+- `.env` kabhi git me commit mat karo (`.gitignore` me already hai).
+- Agar key kahin public ho gayi ho, to RapidAPI dashboard se use
+  **regenerate** kar lo.
 
 ## Deploy (optional)
-Render, Railway, Fly.io ya kisi bhi Node host par chala sakte ho.
-Bas wahan Environment Variables me `.env` wali values daal dena
-(API_ENDPOINT, API_KEY, etc.) — `.env` file upload mat karna.
+Render / Railway / Fly.io par chala sakte ho. Wahan Environment Variables me
+`.env` waali values daal dena (API_ENDPOINT, API_KEY, API_HOST, etc.).
+`.env` file upload mat karna.

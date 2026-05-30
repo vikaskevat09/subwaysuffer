@@ -1,7 +1,7 @@
 {
   "name": "reelgrab-server",
   "version": "1.0.0",
-  "description": "Safe proxy server for the ReelGrab Instagram Reels downloader. Hides the API key on the server and proxies video downloads to avoid CORS.",
+  "description": "Safe proxy server for the ReelGrab Instagram Reels downloader. Zero dependencies - just run: node server.js",
   "type": "commonjs",
   "main": "server.js",
   "scripts": {
@@ -10,9 +10,5 @@
   },
   "engines": {
     "node": ">=18"
-  },
-  "dependencies": {
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2"
   }
 }
